@@ -1,28 +1,21 @@
 // app/components/Paginate.js
 "use client"
 import React, { useState } from 'react';
-import { useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 
 const RECIPES_PER_PAGE = 50; // Recipes per page
 const totalRecipes = 150000;
 
-const Paginate = ({ skip }) => {
-  const searchParams = useSearchParams();
-  const search = searchParams.get("search") || "";
+const Paginate = ({ skip = 0 }) => {
   const [searchPage, setSearchPage] = useState('');
 
-  const category = searchParams.get('category') || '';
-  const tags = searchParams.get('tags') ? searchParams.get('tags').split(',') : [];
-  const numSteps = parseInt(searchParams.get('numSteps')) || '';
-  const ingredients = searchParams.get('ingredients') || '';
-  const sortOption = searchParams.get('sortOption') || '';
-  const currentPage = Math.floor((skip || 0) / RECIPES_PER_PAGE) + 1;
+  const numericSkip = Number(skip) || 0;
+  const currentPage = Math.floor(numericSkip / RECIPES_PER_PAGE) + 1;
   const totalPages = Math.ceil(totalRecipes / RECIPES_PER_PAGE);
 
   const getVisiblePages = () => {
     if (!totalRecipes) return [1];
-    
+
     const delta = 2;
     const range = [];
     const rangeWithDots = [];
@@ -52,53 +45,28 @@ const Paginate = ({ skip }) => {
     return rangeWithDots;
   };
 
-  // Create query string preserving existing filters
-  const createQueryString = (newSkip) => {
-    const params = new URLSearchParams();
-    
-    if (search) params.set('search', search);
-    if (category) params.set('category', category);
-    if (tags.length > 0) params.set('tags', tags.join(','));
-    if (numSteps) params.set('numSteps', numSteps.toString());
-    if (ingredients) params.set('ingredients', ingredients);
-    if (sortOption) params.set('sortOption', sortOption);
-    
-    params.set('skip', newSkip.toString());
-
-    return params.toString();
-  };
-
-  const handleNext = () => {
-    const newSkip = skip + RECIPES_PER_PAGE;
-    const newUrl = search || category || numSteps || sortOption || tags.length > 0
-      ? `/all?search=${search}&skip=${newSkip}&category=${category}&tags=${tags.join(',')}&numSteps=${numSteps}&ingredients=${ingredients}&sortOption=${sortOption}` 
-      : `/all?skip=${newSkip}`;
-    window.location.href = newUrl;
-  };
-
-  const handlePrevious = () => {
-    const newSkip = skip > RECIPES_PER_PAGE ? skip - RECIPES_PER_PAGE : 0;
-    const newUrl = search || category || numSteps || sortOption || tags.length > 0
-      ? `/all?search=${search}&skip=${newSkip}&category=${category}&tags=${tags.join(',')}&numSteps=${numSteps}&ingredients=${ingredients}&sortOption=${sortOption}` 
-      : `/all?skip=${newSkip}`;
-    window.location.href = newUrl;
-  };
-
   const handlePageChange = (page) => {
     if (page >= 1 && page <= totalPages) {
       const newSkip = (page - 1) * RECIPES_PER_PAGE;
-      const newUrl = `/all?${createQueryString(newSkip)}`;
-      window.location.href = newUrl;
+      const params = new URLSearchParams(window.location.search);
+      params.set('skip', newSkip.toString());
+      window.location.href = `/all?${params.toString()}`;
     }
+  };
+
+  const handleNext = () => {
+    handlePageChange(currentPage + 1);
+  };
+
+  const handlePrevious = () => {
+    handlePageChange(currentPage - 1);
   };
 
   const handleJumpToPage = (e) => {
     e.preventDefault();
-    const page = parseInt(searchPage);
+    const page = parseInt(searchPage, 10);
     if (page >= 1 && page <= totalPages) {
-      const newSkip = (page - 1) * RECIPES_PER_PAGE;
-      const newUrl = `/all?${createQueryString(newSkip)}`;
-      window.location.href = newUrl;
+      handlePageChange(page);
       setSearchPage('');
     }
   };
@@ -107,7 +75,7 @@ const Paginate = ({ skip }) => {
     <div className="w-full max-w-4xl mx-auto p-4">
       {/* Recipe Range Display */}
       <div className="text-center mb-4 text-gray-600">
-        Showing recipes {skip + 1} - {Math.min(skip + RECIPES_PER_PAGE, totalRecipes)} of {totalRecipes}
+        Showing recipes {numericSkip + 1} - {Math.min(numericSkip + RECIPES_PER_PAGE, totalRecipes)} of {totalRecipes}
       </div>
 
       <div className="flex flex-col items-center gap-4">
@@ -115,9 +83,10 @@ const Paginate = ({ skip }) => {
         <div className="flex items-center justify-center gap-1">
           {/* First Page */}
           <button
+            type="button"
             onClick={() => handlePageChange(1)}
             disabled={currentPage === 1}
-            className="p-2 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+            className="p-2 rounded-lg hover:bg-gray-100 disabled:opacity-50 cursor-pointer"
             aria-label="First page"
           >
             <ChevronsLeft className="w-5 h-5" />
@@ -125,9 +94,10 @@ const Paginate = ({ skip }) => {
 
           {/* Previous Page */}
           <button
-            onClick={() => handlePrevious()}
-            disabled={skip === 0}
-            className="p-2 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+            type="button"
+            onClick={handlePrevious}
+            disabled={currentPage === 1}
+            className="p-2 rounded-lg hover:bg-gray-100 disabled:opacity-50 cursor-pointer"
             aria-label="Previous page"
           >
             <ChevronLeft className="w-5 h-5" />
@@ -141,8 +111,9 @@ const Paginate = ({ skip }) => {
                   <span className="px-3 py-2">...</span>
                 ) : (
                   <button
+                    type="button"
                     onClick={() => handlePageChange(page)}
-                    className={`px-3 py-2 rounded-lg ${
+                    className={`px-3 py-2 rounded-lg cursor-pointer ${
                       currentPage === page
                         ? 'bg-green-600 text-white'
                         : 'hover:bg-gray-100'
@@ -157,8 +128,10 @@ const Paginate = ({ skip }) => {
 
           {/* Next Page */}
           <button
-            onClick={() => handleNext()}
-            className="p-2 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+            type="button"
+            onClick={handleNext}
+            disabled={currentPage === totalPages}
+            className="p-2 rounded-lg hover:bg-gray-100 disabled:opacity-50 cursor-pointer"
             aria-label="Next page"
           >
             <ChevronRight className="w-5 h-5" />
@@ -166,9 +139,10 @@ const Paginate = ({ skip }) => {
 
           {/* Last Page */}
           <button
+            type="button"
             onClick={() => handlePageChange(totalPages)}
             disabled={currentPage === totalPages}
-            className="p-2 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+            className="p-2 rounded-lg hover:bg-gray-100 disabled:opacity-50 cursor-pointer"
             aria-label="Last page"
           >
             <ChevronsRight className="w-5 h-5" />
@@ -188,7 +162,7 @@ const Paginate = ({ skip }) => {
           />
           <button
             type="submit"
-            className="px-3 py-1 bg-green-600 text-white rounded-lg hover:bg-green-700"
+            className="px-3 py-1 bg-green-600 text-white rounded-lg hover:bg-green-700 cursor-pointer"
           >
             Go
           </button>
