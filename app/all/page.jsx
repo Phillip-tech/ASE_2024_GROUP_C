@@ -4,6 +4,8 @@ import SkeletonGrid from '../components/SkeletonMain';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
+export const dynamic = 'force-dynamic';
+
 /**
  * @function AllRecipes
  * @description The AllRecipes component renders a grid of all recipes using the RecipeGrid component.
