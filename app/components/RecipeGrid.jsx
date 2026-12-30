@@ -44,7 +44,7 @@ const RecipeGrid = async ({ searchParams }) => {
   const search = searchParams.search || "";
 
   try {
-    const url = process.env.NEXT_PUBLIC_API_URL || '';
+    const url = process.env.NEXT_PUBLIC_API_URL || 'https://ase-2024-group-c.vercel.app';
     const res = await fetch(`${url}/api/recipe?search=${search}&skip=${skip}&category=${category}&tags=${tags.join(',')}&numSteps=${numSteps}&ingredients=${ingredients}&sortOption=${sortOption}`,{cache:'force-cache'},{
     headers: { 'Content-Type': 'application/json' }
   });
